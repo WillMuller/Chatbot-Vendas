@@ -20,6 +20,7 @@ async function loadStats() {
   document.getElementById('stat-msg').textContent = s.messages;
   document.getElementById('stat-sales').textContent = s.closedSales;
   document.getElementById('stat-conv-rate').textContent = s.conversion + '%';
+  document.getElementById('stat-coupons').textContent = s.couponsUsed ?? 0;
 }
 
 async function loadProducts() {
