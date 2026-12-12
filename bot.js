@@ -63,6 +63,22 @@ const PRODUCTS = [
   },
 ];
 
+// ---------------------------------------------------------------------------
+// CUPOM — regra simples e explicável: BELA10 dá 10% de desconto em compras
+// a partir de R$ 50,00. Abaixo disso o cupom não vale (e o bot explica).
+// ---------------------------------------------------------------------------
+const COUPON = { code: 'BELA10', percent: 10, minPurchase: 50 };
+
+function applyCoupon(price) {
+  const eligible = price >= COUPON.minPurchase;
+  const discount = eligible ? Math.round(price * COUPON.percent) / 100 : 0;
+  return { eligible, discount, total: Math.round((price - discount) * 100) / 100 };
+}
+
+function mentionsCoupon(text) {
+  return /(bela10|cupom)/i.test(text);
+}
+
 // Preço formatado em reais (ex: 89.9 -> "R$ 89,90").
 function formatPrice(value) {
   return 'R$ ' + value.toFixed(2).replace('.', ',');
@@ -74,6 +90,7 @@ function formatPrice(value) {
 function detectIntent(text) {
   const t = text.toLowerCase();
   if (/(quero comprar|vou querer|pode fechar|fechar|quero esse|pode reservar|vou levar)/.test(t)) return 'buy';
+  if (/(bela10|cupom)/.test(t)) return 'coupon';
   if (/(caro|caríssimo|carissimo|muito dinheiro|desconto|barato|preço alto|preco alto)/.test(t)) return 'objection';
   if (/(obrigad|valeu|brigada)/.test(t)) return 'thanks';
   if (/(tchau|adeus|até mais|ate mais|fui)/.test(t)) return 'goodbye';
@@ -99,7 +116,7 @@ function findProduct(text) {
 const STAGES = ['greeting', 'need', 'recommend', 'objection', 'proof', 'closing', 'closed', 'followup'];
 
 function createConversation() {
-  return { stage: 'greeting', product: null, messages: 0, closed: false };
+  return { stage: 'greeting', product: null, messages: 0, closed: false, couponApplied: false };
 }
 
 // Gera a resposta do bot para uma mensagem, dado o estado da conversa.
@@ -118,10 +135,22 @@ function respond(conversation, text) {
   } else if (intent === 'thanks') {
     reply = 'Por nada! Fico à disposição. Quer que eu te ajude com mais alguma coisa?';
   } else if (intent === 'buy') {
-    // Fechamento: confirma produto, preço e pagamento.
+    // Fechamento: confirma produto, preço e pagamento (com cupom, se houver).
     const p = conversation.product;
-    if (p) {
-      reply = `Perfeito! Vou fechar seu pedido: ${p.name} por ${formatPrice(p.price)}. ` +
+    const wantsCoupon = conversation.couponApplied || mentionsCoupon(text);
+    if (p && wantsCoupon && !applyCoupon(p.price).eligible) {
+      // Cupom abaixo do mínimo: não fecha no susto, explica e pede confirmação.
+      reply = `O cupom ${COUPON.code} vale em compras a partir de ${formatPrice(COUPON.minPurchase)}, ` +
+        `e o ${p.name} custa ${formatPrice(p.price)}. Quer fechar por ${formatPrice(p.price)} mesmo, ` +
+        `ou prefere adicionar mais um item pra usar os ${COUPON.percent}%?`;
+      stage = 'closing';
+    } else if (p) {
+      const { discount, total } = wantsCoupon ? applyCoupon(p.price) : { discount: 0, total: p.price };
+      if (wantsCoupon) conversation.couponApplied = true;
+      reply = `Perfeito! Vou fechar seu pedido: ${p.name} ` +
+        (discount > 0
+          ? `de ${formatPrice(p.price)} por ${formatPrice(total)} com o cupom ${COUPON.code} (-${formatPrice(discount)}). `
+          : `por ${formatPrice(p.price)}. `) +
         `Você pode pagar no Pix, no cartão em até 3x sem juros ou no dinheiro. ` +
         `Me confirma o pagamento que já deixo tudo separado pra você! 🎉`;
       stage = 'closed';
@@ -129,6 +158,25 @@ function respond(conversation, text) {
     } else {
       reply = 'Que ótimo! Me diz qual produto você quer levar que eu já fecho seu pedido.';
       stage = 'closing';
+    }
+  } else if (intent === 'coupon') {
+    // Cupom: explica a regra e, se já há produto, aplica na hora.
+    const p = conversation.product;
+    if (!p) {
+      reply = `Temos sim! O cupom ${COUPON.code} dá ${COUPON.percent}% de desconto em compras a partir de ` +
+        `${formatPrice(COUPON.minPurchase)}. Me diz qual produto você quer que eu já calculo o preço com desconto.`;
+      stage = 'need';
+    } else if (applyCoupon(p.price).eligible) {
+      const { discount, total } = applyCoupon(p.price);
+      conversation.couponApplied = true;
+      reply = `Cupom aplicado! 🎉 O ${p.name} sai de ${formatPrice(p.price)} por ${formatPrice(total)} ` +
+        `(${COUPON.percent}% off = ${formatPrice(discount)} de desconto). Quer que eu feche o pedido assim?`;
+      stage = 'closing';
+    } else {
+      reply = `O cupom ${COUPON.code} dá ${COUPON.percent}% em compras a partir de ${formatPrice(COUPON.minPurchase)}, ` +
+        `e o ${p.name} custa ${formatPrice(p.price)} — ainda não atinge o mínimo. ` +
+        `Se adicionar mais um item e passar de ${formatPrice(COUPON.minPurchase)}, o desconto entra na hora!`;
+      stage = 'recommend';
     }
   } else if (intent === 'objection') {
     // Objeção de preço: custo-benefício + parcelamento (regra 4 do prompt).
@@ -178,7 +226,7 @@ function respond(conversation, text) {
   }
 
   conversation.stage = stage;
-  return { reply, stage, product: conversation.product, closed: conversation.closed };
+  return { reply, stage, product: conversation.product, closed: conversation.closed, couponApplied: conversation.couponApplied };
 }
 
 // ---------------------------------------------------------------------------
@@ -227,6 +275,6 @@ function loadPrompt() {
 }
 
 module.exports = {
-  PRODUCTS, formatPrice, detectIntent, findProduct,
+  PRODUCTS, COUPON, applyCoupon, mentionsCoupon, formatPrice, detectIntent, findProduct,
   createConversation, respond, createBatcher, loadPrompt, STAGES,
 };

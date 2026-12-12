@@ -26,7 +26,7 @@ function loadState() {
   try {
     return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
   } catch {
-    return { conversations: 0, messages: 0, closedSales: 0, history: [] };
+    return { conversations: 0, messages: 0, closedSales: 0, couponsUsed: 0, history: [] };
   }
 }
 
@@ -35,6 +35,7 @@ function saveState(state) {
 }
 
 let state = loadState();
+if (state.couponsUsed === undefined) state.couponsUsed = 0; // dados antigos
 
 // Fila de respostas aguardando o batching: cada envio de /api/chat empilha
 // a mensagem e só responde depois do delay (ver bot.js -> createBatcher).
@@ -43,10 +44,13 @@ const batcher = createBatcher({
   delayMs: BATCH_DELAY_MS,
   onReply: (reply, result) => {
     state.messages += 1;
-    if (result.closed) state.closedSales += 1;
+    if (result.closed) {
+      state.closedSales += 1;
+      if (result.couponApplied) state.couponsUsed += 1;
+    }
     state.history.push({ from: 'bot', text: reply, at: new Date().toISOString() });
     saveState(state);
-    pendingReplies.push({ reply, stage: result.stage, product: result.product });
+    pendingReplies.push({ reply, stage: result.stage, product: result.product, couponApplied: result.couponApplied });
   },
 });
 
@@ -69,6 +73,7 @@ app.get('/api/stats', (req, res) => {
     messages: state.messages,
     closedSales: state.closedSales,
     conversion, // em % (ex: 50 = metade das conversas virou venda)
+    couponsUsed: state.couponsUsed,
   });
 });
 
@@ -105,7 +110,7 @@ app.get('/api/history', (req, res) => {
 
 // Zera tudo (para testar do zero).
 app.post('/api/reset', (req, res) => {
-  state = { conversations: 0, messages: 0, closedSales: 0, history: [] };
+  state = { conversations: 0, messages: 0, closedSales: 0, couponsUsed: 0, history: [] };
   batcher.reset();
   saveState(state);
   res.json({ ok: true });

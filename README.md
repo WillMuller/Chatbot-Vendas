@@ -47,8 +47,11 @@ Cliente recebe a resposta
   de correção de delay usada em IAs de vendas reais.
 - **Roteiro em texto simples** (`prompt.txt`) — instrução, contexto, regras
   e exemplos do certo e do errado, para ler e explicar facilmente.
-- **Estatísticas de conversão** — conversas, mensagens, vendas fechadas e
-  taxa de conversão.
+- **Cupom de desconto com regra** — o cupom `BELA10` dá 10% em compras a
+  partir de R$ 50,00: o bot calcula o preço com desconto, aplica no
+  fechamento e, abaixo do mínimo, explica a regra em vez de fechar no susto.
+- **Estatísticas de conversão** — conversas, mensagens, vendas fechadas,
+  taxa de conversão e cupons usados.
 
 ## Arquivos
 
@@ -67,7 +70,7 @@ Cliente recebe a resposta
 | --- | --- |
 | `POST /api/chat` | Envia `{ "message": "..." }` e recebe a resposta do bot |
 | `GET /api/products` | Lista o catálogo da loja fictícia |
-| `GET /api/stats` | Conversas, mensagens, vendas fechadas e conversão |
+| `GET /api/stats` | Conversas, mensagens, vendas fechadas, conversão e cupons usados |
 | `GET /api/history` | Histórico da conversa atual |
 | `POST /api/reset` | Zera conversas, estatísticas e histórico |
 

@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 
-const { PRODUCTS, detectIntent, findProduct, createConversation, respond, createBatcher } = require('./bot');
+const { PRODUCTS, COUPON, applyCoupon, detectIntent, findProduct, createConversation, respond, createBatcher } = require('./bot');
 
 // Limpa o arquivo de dados de teste antes e depois.
 const TEST_DATA = '/tmp/chatbot-test-data.json';
@@ -137,4 +137,35 @@ test('API via servidor real: chat, stats e reset', async () => {
     server.close();
     if (fs.existsSync(TEST_DATA)) fs.unlinkSync(TEST_DATA);
   }
+});
+
+test('cupom BELA10: 10% a partir de R$ 50, sem desconto abaixo do mínimo', () => {
+  assert.equal(COUPON.code, 'BELA10');
+  assert.deepEqual(applyCoupon(89.9), { eligible: true, discount: 8.99, total: 80.91 });
+  assert.deepEqual(applyCoupon(39.9), { eligible: false, discount: 0, total: 39.9 });
+  assert.equal(detectIntent('tenho o cupom BELA10'), 'coupon');
+});
+
+test('cupom aplicado na conversa entra no fechamento com desconto', () => {
+  const conv = createConversation();
+  respond(conv, 'Oi');
+  respond(conv, 'Quanto custa o sérum?');
+  const applied = respond(conv, 'Tenho o cupom BELA10');
+  assert.match(applied.reply, /Cupom aplicado/);
+  assert.match(applied.reply, /80,91/);
+  assert.equal(applied.couponApplied, true);
+
+  const closed = respond(conv, 'Vou querer, pode fechar!');
+  assert.equal(closed.closed, true);
+  assert.match(closed.reply, /de R\$ 89,90 por R\$ 80,91/);
+});
+
+test('cupom abaixo do mínimo explica a regra e não fecha no susto', () => {
+  const conv = createConversation();
+  respond(conv, 'Oi');
+  respond(conv, 'Quero o batom');
+  const r = respond(conv, 'Tenho o cupom BELA10, pode fechar!');
+  assert.equal(r.closed, false);
+  assert.equal(r.stage, 'closing');
+  assert.match(r.reply, /a partir de R\$ 50,00/);
 });
