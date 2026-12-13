@@ -58,6 +58,11 @@ const batcher = createBatcher({
 // ROTAS
 // ---------------------------------------------------------------------------
 
+// Verificação rápida de que a API está no ar (para monitoramento e Docker).
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', service: 'chatbot-vendas' });
+});
+
 // Catálogo de produtos.
 app.get('/api/products', (req, res) => {
   res.json(PRODUCTS);

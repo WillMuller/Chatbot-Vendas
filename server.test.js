@@ -169,3 +169,16 @@ test('cupom abaixo do mínimo explica a regra e não fecha no susto', () => {
   assert.equal(r.stage, 'closing');
   assert.match(r.reply, /a partir de R\$ 50,00/);
 });
+
+test('health check responde ok', async () => {
+  const app = require('./server');
+  const server = app.listen(0);
+  try {
+    const { port } = server.address();
+    const res = await fetch(`http://127.0.0.1:${port}/api/health`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { status: 'ok', service: 'chatbot-vendas' });
+  } finally {
+    server.close();
+  }
+});

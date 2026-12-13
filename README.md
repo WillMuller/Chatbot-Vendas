@@ -1,5 +1,9 @@
 # Chatbot de Vendas — Bela Essência 💄
 
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=flat&logo=express&logoColor=white)
+![Testes](https://img.shields.io/badge/testes-13%20passando-brightgreen?style=flat)
+
 Chatbot de atendimento e vendas para WhatsApp, feito do zero como projeto
 de estudo. Ele simula a atendente virtual de uma loja fictícia de beleza
 e conduz a cliente da saudação até o fechamento da venda.
@@ -68,6 +72,7 @@ Cliente recebe a resposta
 
 | Rota | O que faz |
 | --- | --- |
+| `GET /api/health` | Verificação de saúde da API (para monitoramento) |
 | `POST /api/chat` | Envia `{ "message": "..." }` e recebe a resposta do bot |
 | `GET /api/products` | Lista o catálogo da loja fictícia |
 | `GET /api/stats` | Conversas, mensagens, vendas fechadas, conversão e cupons usados |
@@ -87,6 +92,8 @@ Testes:
 ```bash
 npm test
 ```
+
+São 13 testes automatizados com o test runner do próprio Node: catálogo, intenções, roteiro de vendas, batching, cupom `BELA10`, API completa e health check.
 
 ## Tecnologias
 
