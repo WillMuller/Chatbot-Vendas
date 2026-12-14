@@ -182,3 +182,20 @@ test('health check responde ok', async () => {
     server.close();
   }
 });
+
+test('mensagem acima de 1000 caracteres é recusada', async () => {
+  const app = require('./server');
+  const server = app.listen(0);
+  try {
+    const { port } = server.address();
+    const res = await fetch(`http://127.0.0.1:${port}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'a'.repeat(1001) }),
+    });
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error, /1000/);
+  } finally {
+    server.close();
+  }
+});

@@ -88,6 +88,7 @@ app.get('/api/stats', (req, res) => {
 app.post('/api/chat', async (req, res) => {
   const text = (req.body && req.body.message || '').trim();
   if (!text) return res.status(400).json({ error: 'Envie uma mensagem.' });
+  if (text.length > 1000) return res.status(400).json({ error: 'Mensagem muito longa (máximo de 1000 caracteres).' });
 
   if (state.history.length === 0) state.conversations += 1; // nova conversa
   state.messages += 1;
