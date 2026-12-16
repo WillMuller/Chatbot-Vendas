@@ -199,3 +199,20 @@ test('mensagem acima de 1000 caracteres é recusada', async () => {
     server.close();
   }
 });
+
+test('mensagem que não é texto é recusada com 400', async () => {
+  const app = require('./server');
+  const server = app.listen(0);
+  try {
+    const { port } = server.address();
+    const res = await fetch(`http://127.0.0.1:${port}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 123 }),
+    });
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error, /texto/);
+  } finally {
+    server.close();
+  }
+});

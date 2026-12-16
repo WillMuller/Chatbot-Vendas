@@ -86,6 +86,9 @@ app.get('/api/stats', (req, res) => {
 // Por causa do batching, a resposta pode demorar até BATCH_DELAY_MS:
 // o servidor espera o bot juntar as mensagens seguidas e responde de uma vez.
 app.post('/api/chat', async (req, res) => {
+  if (req.body && req.body.message !== undefined && typeof req.body.message !== 'string') {
+    return res.status(400).json({ error: 'A mensagem precisa ser um texto.' });
+  }
   const text = (req.body && req.body.message || '').trim();
   if (!text) return res.status(400).json({ error: 'Envie uma mensagem.' });
   if (text.length > 1000) return res.status(400).json({ error: 'Mensagem muito longa (máximo de 1000 caracteres).' });
